@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ciudad en movimiento</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ENCABEZADO Y MENÚ ÚNICO COMPARTIDO (30% AZUL) -->
+  <header>
+    <div class="header-contenedor">
+      <div class="marca">
+        <h1>Ciudad en movimiento</h1>
+        <span class="etiqueta-contexto" id="etiqueta-etapa">Etapa: Antes del viaje</span>
+      </div>
+
+      <nav aria-label="Selección de perfil de usuario">
+        <button type="button" class="btn-segmento" id="tab-1" aria-selected="true" onclick="cambiarSegmento(1)">
+          1. Transporte Público
+        </button>
+        <button type="button" class="btn-segmento" id="tab-2" aria-selected="false" onclick="cambiarSegmento(2)">
+          2. Bici y Caminata
+        </button>
+        <button type="button" class="btn-segmento" id="tab-3" aria-selected="false" onclick="cambiarSegmento(3)">
+          3. Acceso Fácil y Coches
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL (60% BLANCO HUESO) -->
+  <main>
+
+    <!-- COLUMNA IZQUIERDA: PLANIFICACIÓN Y DETALLES SEGÚN SEGMENTO -->
+    <section class="panel" aria-live="polite">
+      <h2 id="titulo-pantalla">Transporte Público Ciudadano</h2>
+      <p class="descripcion-segmento" id="desc-pantalla">
+        Elige tu punto de inicio y destino sin activar tu ubicación. Revisa unidades disponibles en tiempo real.
+      </p>
+
+      <!-- Formulario manual de inicio y destino (Autonomía sin GPS) -->
+      <form class="form-ruta" onsubmit="actualizarRuta(event)">
+        <div class="campo">
+          <label for="select-inicio">Punto de inicio</label>
+          <select id="select-inicio">
+            <option value="Plaza Central">Plaza Central</option>
+            <option value="Estación Norte">Estación Norte</option>
+            <option value="Hospital General">Hospital General</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="select-destino">Punto de destino</label>
+          <select id="select-destino">
+            <option value="Parque Metropolitano">Parque Metropolitano</option>
+            <option value="Mercado Municipal">Mercado Municipal</option>
+            <option value="Terminal Sur">Terminal Sur</option>
+          </select>
+        </div>
+
+        <div class="grupo-boton">
+          <button type="submit" class="btn-secundario">Actualizar recorrido</button>
+        </div>
+      </form>
+
+      <!-- PANTALLA 1 Y 3: LISTADO DE BUSES CON ACCESIBILIDAD Y COCHES -->
+      <div id="vista-buses">
+        <div class="lista-buses" id="contenedor-buses"></div>
+      </div>
+
+      <!-- PANTALLA 2: CICLISTAS CON AUDIO POR VOZ, ILUMINACIÓN Y SEGURIDAD -->
+      <div id="vista-ciclista" class="oculto">
+        <div class="panel-voz">
+          <div class="cabecera-voz">
+            <strong>Guía por voz manos libres</strong>
+            <button type="button" class="btn-rojo btn-auto" id="btn-voz" onclick="alternarVoz()">
+              Activar Guía de Voz
+            </button>
+          </div>
+          <div class="alerta-voz-activa" id="texto-voz">
+            Audio en espera: pulsa el botón rojo para escuchar cada giro y cruce sin mirar la pantalla.
+          </div>
+        </div>
+
+        <div class="indicadores-ciclista">
+          <div class="caja-seguridad">
+            <strong>Iluminación de la vía</strong>
+            <span id="estado-luz">Alta (Farolas LED activas)</span>
+          </div>
+          <div class="caja-seguridad">
+            <strong>Seguridad de la zona</strong>
+            <span id="estado-seguridad">Segura (Ciclovía vigilada)</span>
+          </div>
+        </div>
+
+        <h3 class="subtitulo-giros">Alertas de giros y cruces de pista:</h3>
+        <ul class="pasos-giro" id="lista-giros">
+          <li>
+            <span>1. A 200 m: Cruce de pista Av. Principal</span>
+            <button type="button" class="btn-secundario btn-escuchar" onclick="hablar('Atención: en 200 metros cruzarás la pista de Avenida Principal. Reduce la velocidad.')">Escuchar</button>
+          </li>
+          <li>
+            <span>2. A 650 m: Giro a la derecha hacia Ciclovía Parque</span>
+            <button type="button" class="btn-secundario btn-escuchar" onclick="hablar('En 650 metros gira a la derecha hacia la ciclovía del parque.')">Escuchar</button>
+          </li>
+          <li>
+            <span>3. Llegada: Zona iluminada Parque Metropolitano</span>
+            <button type="button" class="btn-secundario btn-escuchar" onclick="hablar('Has llegado a tu destino en zona segura e iluminada.')">Escuchar</button>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA: MAPA INTERACTIVO COMPARTIDO + TIEMPO, KM Y CONFIRMACIÓN -->
+    <aside class="panel" aria-label="Mapa del recorrido y confirmación">
+      <h2>Mapa del recorrido en vivo</h2>
+      <p class="descripcion-segmento" id="subtitulo-mapa">
+        Ruta: Plaza Central → Parque Metropolitano
+      </p>
+
+      <!-- Mapa vectorial estilo Google Maps con buses en sus colores reales -->
+      <div class="mapa-contenedor" role="img" aria-label="Mapa con calles, ruta trazada y ubicación de buses por color">
+        <svg class="mapa-svg" viewBox="0 0 500 360">
+          <!-- Fondo de manzanas urbanas -->
+          <rect width="500" height="360" fill="#EAE6DF"/>
+          <rect x="30" y="30" width="120" height="90" rx="8" fill="#D5E8D4"/>
+          <rect x="330" y="210" width="140" height="120" rx="8" fill="#D5E8D4"/>
+          <rect x="190" y="40" width="110" height="80" rx="8" fill="#DDE4EC"/>
+          <rect x="40" y="210" width="110" height="110" rx="8" fill="#DDE4EC"/>
+
+          <!-- Calles y avenidas -->
+          <path d="M 0 165 L 500 165" stroke="#FFFFFF" stroke-width="26"/>
+          <path d="M 170 0 L 170 360" stroke="#FFFFFF" stroke-width="22"/>
+          <path d="M 320 0 L 320 360" stroke="#FFFFFF" stroke-width="22"/>
+
+          <!-- Franja de iluminación / seguridad para ciclistas -->
+          <path id="franja-ciclista" d="M 70 165 L 320 165 L 320 265 L 410 265" stroke="#FACC15" stroke-width="16" fill="none" opacity="0.55" stroke-linecap="round"/>
+
+          <!-- Línea de ruta activa -->
+          <path d="M 70 165 L 320 165 L 320 265 L 410 265" stroke="#0F3D68" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Marcador Inicio -->
+          <circle cx="70" cy="165" r="11" fill="#0F3D68" stroke="#FFFFFF" stroke-width="3"/>
+          <text x="42" y="145" font-size="13" font-weight="bold" fill="#111827">Inicio</text>
+
+          <!-- Marcador Destino -->
+          <circle cx="410" cy="265" r="12" fill="#D32F2F" stroke="#FFFFFF" stroke-width="3"/>
+          <text x="380" y="295" font-size="13" font-weight="bold" fill="#111827">Destino</text>
+
+          <!-- Bus 1 en mapa (Color Azul) -->
+          <g id="bus-mapa-1" transform="translate(145, 148)">
+            <rect width="58" height="30" rx="6" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="29" y="19" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">BUS 104</text>
+          </g>
+
+          <!-- Bus 2 en mapa (Color Verde) -->
+          <g id="bus-mapa-2" transform="translate(245, 148)">
+            <rect width="58" height="30" rx="6" fill="#15803D" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="29" y="19" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">BUS 208</text>
+          </g>
+
+          <!-- Bus 3 en mapa (Color Naranja) -->
+          <g id="bus-mapa-3" transform="translate(292, 200)">
+            <rect width="58" height="30" rx="6" fill="#C2410C" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="29" y="19" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">BUS 315</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Datos clave para todos: Tiempo de llegada, Distancia en Km y Etapa -->
+      <div class="resumen-viaje">
+        <div>
+          <span>Tiempo llegada</span>
+          <strong id="dato-tiempo">6 min</strong>
+        </div>
+        <div>
+          <span>Distancia total</span>
+          <strong id="dato-km">4.2 km</strong>
+        </div>
+        <div>
+          <span>Estado</span>
+          <strong id="dato-estado">En ruta</strong>
+        </div>
+      </div>
+
+      <!-- Botón de acción principal (10% Rojo) -->
+      <button type="button" class="btn-rojo" id="btn-principal-accion" onclick="confirmarAccion()">
+        Confirmar pago y reservar viaje
+      </button>
+
+      <!-- Mensaje de confirmación visible y claro (soluciona falta de feedback) -->
+      <div id="mensaje-confirmacion" class="caja-confirmacion oculto" role="status"></div>
+    </aside>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
